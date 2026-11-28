@@ -213,7 +213,7 @@ def login(request: Request, email: str = Form(...), senha: str = Form(...)):
     user = auth_repo.autenticar(email, senha)
     if user is None:
         return redirecionar("/login", "E-mail ou senha inválidos.", True)
-    # Rotaciona qualquer sessão anterior para evitar fixation.
+    # Rotaciona qualquer sessão anterior para evitar fixação de sessão.
     auth_repo.encerrar_sessao(request.cookies.get("sid"))
     return criar_resposta_login(user, request)
 

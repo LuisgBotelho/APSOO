@@ -189,7 +189,7 @@ def test_middleware_recusa_envio_de_formulario_iniciado_em_outro_site(web):
 
     request = web.request("ana", method="POST", headers=[(b"origin", b"https://site-externo.example")])
     # A recusa deve ocorrer antes de qualquer await; isso também evita sockets
-    # internos de um event loop em ambientes de execução com rede restrita.
+    # internos de um laço de eventos em ambientes de execução com rede restrita.
     coroutine = web.modulo.reject_cross_site_writes(request, proximo)
     with pytest.raises(StopIteration) as encerramento:
         coroutine.send(None)
