@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Entrar{% endblock %}
+{% block content %}
+<section class="card form-card">
+  <p class="eyebrow">Bom ter você por aqui</p>
+  <h2>Entrar</h2>
+  <form method="post" action="/login">
+    <label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required>
+    <label for="senha">Senha</label><input id="senha" name="senha" type="password" autocomplete="current-password" required>
+    <p><button type="submit">Entrar</button></p>
+  </form>
+  <p class="muted">Ainda não tem conta de participante? <a href="/cadastro">Criar sua conta</a>.</p>
+</section>
+{% endblock %}

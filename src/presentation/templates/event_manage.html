@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Gerenciar {{ evento.nome }}{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <p class="eyebrow">Painel do organizador</p>
+  <h1>{{ evento.nome }}</h1>
+  <p>{{ evento.data_evento.strftime("%d/%m/%Y") }} · {{ evento.hora_inicio.strftime("%H:%M") }}–{{ evento.hora_fim.strftime("%H:%M") }} · {{ evento.local }}</p>
+</div>
+<section class="card">
+  <p class="eyebrow">Vendas</p>
+  <h2>Lotes</h2>
+  {% if evento.lotes %}
+    <ul>{% for lote in evento.lotes|sort(attribute='numero_ordem') %}
+      <li>Lote {{ lote.numero_ordem }} — R$ {{ "%.2f"|format(lote.preco) }} — {{ lote.capacidade - lote.vagas_ocupadas }}/{{ lote.capacidade }} vagas — início previsto {{ lote.inicio_venda.strftime("%d/%m %H:%M") }}; encerramento {{ lote.fim_venda.strftime("%d/%m %H:%M") }}{% if lote.aberto_em and lote.aberto_em < lote.inicio_venda %} · aberto antecipadamente em {{ lote.aberto_em.strftime("%d/%m %H:%M") }}{% endif %}</li>
+    {% endfor %}</ul>
+  {% else %}<p>Nenhum lote configurado.</p>{% endif %}
+  <p class="muted">A virada ocorre no encerramento previsto ou no esgotamento do lote, o que acontecer primeiro. O próximo lote pode abrir antecipadamente se o anterior esgotar.</p>
+  <h3>Adicionar outro lote</h3>
+  <p class="muted">Use a próxima ordem e defina o início previsto igual ao encerramento do lote anterior. O fim das vendas deve ocorrer até o início do evento.</p>
+  <form method="post" action="/eventos/{{ evento.id }}/lotes">
+    {% if evento.lotes %}{% set ultimo = evento.lotes|sort(attribute='numero_ordem')|last %}{% endif %}
+    <div class="grid">
+      <div><label for="numero-ordem">Ordem</label><input id="numero-ordem" name="numero_ordem" type="number" min="1" value="{{ ultimo.numero_ordem + 1 if evento.lotes else 1 }}" required></div>
+      <div><label for="preco">Preço (R$)</label><input id="preco" name="preco" type="number" min="0" step="0.01" required></div>
+      <div><label for="capacidade-lote">Capacidade</label><input id="capacidade-lote" name="capacidade" type="number" min="1" required></div>
+      <div><label for="inicio-venda">Início previsto da venda</label><input id="inicio-venda" name="inicio_venda" type="datetime-local" step="any" {% if evento.lotes %}value="{{ ultimo.fim_venda.isoformat() }}" readonly{% endif %} required></div>
+      <div><label for="fim-venda">Fim da venda</label><input id="fim-venda" name="fim_venda" type="datetime-local" required></div>
+    </div>
+    <div class="form-actions"><button type="submit">Adicionar lote</button></div>
+  </form>
+</section>
+<section class="card">
+  <p class="eyebrow">Recebimentos</p>
+  <h2>Instruções de pagamento</h2>
+  <p class="muted">Informe os dados necessários para a transferência e um contato da organização. Essas instruções serão apresentadas aos participantes antes do pagamento.</p>
+  <form method="post" action="/eventos/{{ evento.id }}/pagamento-config">
+    <label for="instrucoes-pagamento">Dados e orientações para pagar</label>
+    <textarea id="instrucoes-pagamento" name="instrucoes_pagamento" rows="4" maxlength="2000">{{ evento.instrucoes_pagamento }}</textarea>
+    <p class="muted">Eventos com lotes pagos precisam destas informações. A organização deve conferir cada recebimento no extrato e registrar a confirmação no painel de inscrições.</p>
+    <button type="submit">Salvar instruções</button>
+  </form>
+</section>
+<section class="card">
+  <p class="eyebrow">Atividades paralelas</p>
+  <h2>Workshops</h2>
+  {% if evento.workshops %}
+    <ul>{% for workshop in evento.workshops %}
+      <li>{{ workshop.titulo }} — {{ workshop.hora_inicio.strftime("%H:%M") }}–{{ workshop.hora_fim.strftime("%H:%M") }} — {{ workshop.capacidade - workshop.vagas_ocupadas }}/{{ workshop.capacidade }} vagas</li>
+    {% endfor %}</ul>
+  {% else %}<p>Nenhum workshop cadastrado.</p>{% endif %}
+  <h3>Adicionar workshop</h3>
+  <form method="post" action="/eventos/{{ evento.id }}/workshops">
+    <label for="titulo">Título</label><input id="titulo" name="titulo" maxlength="160" required>
+    <div class="grid">
+      <div><label for="workshop-inicio">Início</label><input id="workshop-inicio" name="hora_inicio" type="time" required></div>
+      <div><label for="workshop-fim">Fim</label><input id="workshop-fim" name="hora_fim" type="time" required></div>
+      <div><label for="workshop-capacidade">Capacidade</label><input id="workshop-capacidade" name="capacidade" type="number" min="1" required></div>
+    </div>
+    <div class="form-actions"><button type="submit">Adicionar workshop</button></div>
+  </form>
+</section>
+{% endblock %}

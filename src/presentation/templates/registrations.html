@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Inscrições | Campus Eventos{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <p class="eyebrow">{{ "Painel do organizador" if organizer else "Sua atividade" }}</p>
+  <h1>{{ "Todas as inscrições" if organizer else "Minhas inscrições" }}</h1>
+  <p>{{ "Confira os recebimentos, acompanhe as inscrições e registre as devoluções efetuadas." if organizer else "Acompanhe suas reservas, pagamentos e credenciais em um só lugar." }}</p>
+</div>
+{% for row in registros %}
+  {% set ins = row.inscricao %}
+  {% set financeiro = namespace(em_andamento=false) %}
+  {% for pagamento in row.pagamentos %}
+    {% if pagamento.status.value in ['EM_ANALISE', 'APROVADO', 'REEMBOLSO_PENDENTE', 'ESTORNADO'] %}{% set financeiro.em_andamento = true %}{% endif %}
+  {% endfor %}
+  <section class="card">
+    <p class="eyebrow">{{ ins.evento.data_evento.strftime("%d/%m/%Y") }} · {{ ins.evento.hora_inicio.strftime("%H:%M") }}</p>
+    <h2>{{ ins.evento.nome }}</h2>
+    <p class="muted">{{ ins.participante.nome }} · {{ ins.participante.email }}</p>
+    {% if ins.status.value == "PENDING_PAYMENT" %}{% set status_label = "Aguardando confirmação do recebimento" %}
+    {% elif ins.status.value == "CONFIRMED" %}{% set status_label = "Confirmada" %}
+    {% elif ins.status.value == "EXPIRED" %}{% set status_label = "Expirada" %}
+    {% else %}{% set status_label = "Cancelada" %}{% endif %}
+    <p><span class="tag {% if ins.status.value != 'CONFIRMED' %}tag-muted{% endif %}">{{ status_label }}</span></p>
+    <div class="price-summary">
+      <span>Ingresso <strong>R$ {{ "%.2f"|format(ins.valor_original) }}</strong></span>
+      <span>Desconto <strong>R$ {{ "%.2f"|format(ins.valor_desconto) }}</strong></span>
+      <span>Total <strong>R$ {{ "%.2f"|format(ins.valor_final) }}</strong></span>
+    </div>
+    {% if ins.workshops %}<p class="muted">Workshops: {% for workshop in ins.workshops %}{{ workshop.titulo }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    {% if ins.status.value == "PENDING_PAYMENT" %}
+      <p class="muted">A organização precisa confirmar o recebimento até <strong>{{ ins.expira_em.strftime("%d/%m/%Y às %H:%M") }}</strong>. Depois desse prazo, a reserva expira e as vagas são liberadas.</p>
+    {% endif %}
+    {% if not organizer and row.credencial and ins.status.value == "CONFIRMED" %}
+      <div class="credential-box"><span class="eyebrow">Sua credencial digital</span><p><code>{{ row.credencial.token }}</code></p><small>Guarde este código e apresente-o na entrada do evento, na data prevista.</small></div>
+    {% elif row.credencial and ins.status.value != "CONFIRMED" %}
+      <p class="notice error"><span class="notice-icon" aria-hidden="true">!</span><span>Credencial revogada. Esta inscrição não permite acesso ao evento.</span></p>
+    {% endif %}
+    {% if ins.valor_final == 0 %}<p class="muted">Inscrição gratuita: não há valor a pagar.</p>{% endif %}
+    {% if not organizer and ins.valor_final > 0 and ins.status.value in ['PENDING_PAYMENT', 'EXPIRED'] and not financeiro.em_andamento %}
+      <div class="payment-panel">
+        <h3>{{ "Informe uma transferência já realizada" if ins.status.value == 'EXPIRED' else "Dados para o pagamento" }}</h3>
+        {% if ins.status.value == "EXPIRED" %}
+          <p class="notice error"><span class="notice-icon" aria-hidden="true">!</span><span>Não pague esta reserva expirada. Se você já transferiu o valor, informe a referência abaixo para a organização conferir o recebimento e encaminhar a devolução. O registro não reativa a inscrição.</span></p>
+        {% else %}
+          <p>Efetue o pagamento pelo meio indicado pela organização e informe os dados da transferência. A credencial será emitida após a conferência do recebimento dentro do prazo da reserva.</p>
+          <div class="payment-instructions">{{ ins.evento.instrucoes_pagamento }}</div>
+        {% endif %}
+        <form method="post" action="/inscricoes/{{ ins.id }}/pagamento">
+          <div class="grid">
+            <div><label for="referencia-{{ ins.id }}">Identificador ou referência do comprovante</label><input id="referencia-{{ ins.id }}" name="referencia" minlength="3" maxlength="160" required autocomplete="off"></div>
+            <div><label for="valor-{{ ins.id }}">Valor transferido (R$)</label><input id="valor-{{ ins.id }}" name="valor_pago" type="number" min="0.01" step="0.01" value="{{ '%.2f'|format(ins.valor_final) }}" required></div>
+          </div>
+          <p class="muted">Informar uma referência não confirma o pagamento. A organização confere a entrada do valor no extrato.</p>
+          <button type="submit">Informar transferência realizada</button>
+        </form>
+      </div>
+    {% endif %}
+    {% for pagamento in row.pagamentos %}
+      <div class="payment-panel">
+        {% if pagamento.status.value == 'EM_ANALISE' %}{% set payment_label = 'Recebimento em conferência' %}
+        {% elif pagamento.status.value == 'APROVADO' %}{% set payment_label = 'Recebimento confirmado' %}
+        {% elif pagamento.status.value == 'REJEITADO' %}{% set payment_label = 'Informação de pagamento rejeitada' %}
+        {% elif pagamento.status.value == 'REEMBOLSO_PENDENTE' %}{% set payment_label = 'Devolução pendente' %}
+        {% else %}{% set payment_label = 'Devolução registrada' %}{% endif %}
+        <h3>{{ payment_label }}</h3>
+        <p class="muted">Valor informado: <strong>R$ {{ "%.2f"|format(pagamento.valor_pago) }}</strong><br>Referência da transferência: <strong>{{ pagamento.referencia }}</strong></p>
+        {% if pagamento.revisado_em %}<p class="muted">Conferido em {{ pagamento.revisado_em.strftime("%d/%m/%Y às %H:%M") }}.</p>{% endif %}
+        {% if pagamento.motivo %}<p><strong>Observação da organização:</strong> {{ pagamento.motivo }}</p>{% endif %}
+        {% if pagamento.status.value == 'EM_ANALISE' %}
+          {% if organizer %}
+            <p>Confira o identificador e o recebimento no extrato antes de aprovar. Se a reserva já expirou, a aprovação registra a necessidade de devolução e não emite credencial.</p>
+            <form method="post" action="/pagamentos/{{ pagamento.id }}/revisao">
+              <label for="motivo-{{ pagamento.id }}">Observação da conferência (obrigatória para rejeitar)</label>
+              <textarea id="motivo-{{ pagamento.id }}" name="motivo" maxlength="500" rows="2"></textarea>
+              <div class="actions form-actions">
+                <button type="submit" name="decisao" value="aprovar">Confirmar recebimento no extrato</button>
+                <button class="danger" type="submit" name="decisao" value="rejeitar">Rejeitar informação</button>
+              </div>
+            </form>
+          {% else %}
+            <p>A organização está conferindo os dados informados. Sua inscrição só será confirmada se o recebimento for aprovado dentro do prazo da reserva.</p>
+          {% endif %}
+        {% elif pagamento.status.value == 'REEMBOLSO_PENDENTE' %}
+          {% if organizer %}
+            <p>Efetue a devolução pelo meio financeiro utilizado e registre aqui o identificador da transferência concluída.</p>
+            <form method="post" action="/pagamentos/{{ pagamento.id }}/reembolso">
+              <label for="estorno-{{ pagamento.id }}">Referência do comprovante de devolução</label>
+              <input id="estorno-{{ pagamento.id }}" name="referencia_estorno" minlength="3" maxlength="160" required autocomplete="off">
+              <div class="form-actions"><button type="submit">Registrar devolução efetuada</button></div>
+            </form>
+          {% else %}
+            <p>Há uma devolução pendente com a organização. O comprovante aparecerá aqui quando a transferência da devolução for registrada.</p>
+          {% endif %}
+        {% elif pagamento.status.value == 'ESTORNADO' %}
+          <p>Referência do comprovante de devolução: <strong>{{ pagamento.referencia_estorno }}</strong>{% if pagamento.estornado_em %}<br><span class="muted">Registrada em {{ pagamento.estornado_em.strftime("%d/%m/%Y às %H:%M") }}.</span>{% endif %}</p>
+        {% endif %}
+      </div>
+    {% endfor %}
+    {% if ins.status.value == "CONFIRMED" %}
+      <p class="muted">Cancelamentos com pelo menos 48 horas de antecedência dão direito à devolução do valor pago. Com menos de 48 horas, o valor não é devolvido.</p>
+      <div class="actions"><form method="post" action="/inscricoes/{{ ins.id }}/cancelar"><button class="danger" type="submit">Cancelar inscrição</button></form></div>
+    {% endif %}
+  </section>
+{% else %}
+  <section class="card empty-state">
+    <span class="empty-state-mark" aria-hidden="true">✓</span>
+    <h3>Ainda não há inscrições</h3>
+    <p>{{ "As inscrições dos participantes aparecerão aqui." if organizer else "Suas inscrições aparecerão aqui quando você reservar uma vaga." }}</p>
+  </section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Check-in{% endblock %}
+{% block content %}
+<section class="card form-card">
+  <p class="eyebrow">Recepção do evento</p>
+  <h2>Check-in do evento</h2>
+  <p class="muted">Informe o código da credencial. A entrada é validada pela data do evento, confirmação do pagamento e uso único.</p>
+  <form method="post" action="/checkin">
+    <label for="token">Código da credencial</label>
+    <input id="token" name="token" autocomplete="off" required>
+    <button type="submit">Validar entrada</button>
+  </form>
+</section>
+{% endblock %}

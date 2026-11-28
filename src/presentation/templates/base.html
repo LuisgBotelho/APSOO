@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17365d">
+  <link rel="icon" type="image/svg+xml" href="/static/brand-mark.svg">
+  <link rel="stylesheet" href="/static/styles.css">
+  <title>{% block title %}Campus Eventos{% endblock %}</title>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/" aria-label="Campus Eventos — início">
+      <img src="/static/brand-mark.svg" alt="" width="48" height="48">
+      <span class="brand-copy">
+        <span class="brand-name">Campus <strong>Eventos</strong></span>
+        <span class="brand-caption">Encontros que movimentam ideias</span>
+      </span>
+    </a>
+    {% if user %}
+      <div class="user-chip">
+        <span class="user-avatar" aria-hidden="true">{{ user.nome[:1]|upper }}</span>
+        <span class="user-details"><strong>{{ user.nome }}</strong><small>{{ "Organizador" if user.perfil == "organizer" else "Participante" }}</small></span>
+      </div>
+    {% else %}
+      <span class="header-note">Eventos acadêmicos e esportivos</span>
+    {% endif %}
+  </div>
+  <div class="nav-wrap">
+    <nav class="main-nav" aria-label="Navegação principal">
+      <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Eventos</a>
+      {% if user and user.perfil == "participant" %}
+        <a href="/minhas-inscricoes" {% if request.url.path == "/minhas-inscricoes" %}aria-current="page"{% endif %}>Minhas inscrições</a>
+      {% elif user and user.perfil == "organizer" %}
+        <a href="/eventos/novo" {% if request.url.path == "/eventos/novo" %}aria-current="page"{% endif %}>Criar evento</a>
+        <a href="/organizacao/inscricoes" {% if request.url.path == "/organizacao/inscricoes" %}aria-current="page"{% endif %}>Inscrições</a>
+        <a href="/checkin" {% if request.url.path == "/checkin" %}aria-current="page"{% endif %}>Check-in</a>
+      {% endif %}
+      <span class="nav-spacer"></span>
+      {% if user %}
+        <form method="post" action="/logout"><button class="nav-logout" type="submit">Sair da conta</button></form>
+      {% else %}
+        <a href="/login" {% if request.url.path == "/login" %}aria-current="page"{% endif %}>Entrar</a>
+        <a class="nav-cta" href="/cadastro">Criar conta</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+<main class="page-shell">
+  {% if msg %}<div class="notice" role="status"><span class="notice-icon" aria-hidden="true">✓</span><span>{{ msg }}</span></div>{% endif %}
+  {% if erro %}<div class="notice error" role="alert"><span class="notice-icon" aria-hidden="true">!</span><span>{{ erro }}</span></div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <div class="footer-inner"><span>Campus Eventos</span><span>Um espaço para aprender, compartilhar e participar.</span></div>
+</footer>
+</body>
+</html>

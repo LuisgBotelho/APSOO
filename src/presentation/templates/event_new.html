@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Criar evento{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">Organização</p>
+  <h2>Criar evento e primeiro lote</h2>
+  <p class="muted">Defina os dados do encontro e abra o primeiro período de inscrições.</p>
+  <form method="post" action="/eventos">
+    <div class="grid">
+      <div><label for="nome">Nome do evento</label><input id="nome" name="nome" maxlength="160" required></div>
+      <div><label for="local">Local</label><input id="local" name="local" maxlength="160" required></div>
+      <div><label for="data-evento">Data</label><input id="data-evento" name="data_evento" type="date" required></div>
+      <div><label for="hora-inicio">Início</label><input id="hora-inicio" name="hora_inicio" type="time" required></div>
+      <div><label for="hora-fim">Fim</label><input id="hora-fim" name="hora_fim" type="time" required></div>
+    </div>
+    <h3 class="subsection-heading">Primeiro lote</h3>
+    <div class="grid">
+      <div><label for="lote-ordem">Ordem</label><input id="lote-ordem" name="lote_ordem" type="number" min="1" value="1" required></div>
+      <div><label for="lote-preco">Preço (R$)</label><input id="lote-preco" name="lote_preco" type="number" min="0" step="0.01" required></div>
+      <div><label for="lote-capacidade">Capacidade</label><input id="lote-capacidade" name="lote_capacidade" type="number" min="1" required></div>
+      <div><label for="lote-inicio">Início das vendas</label><input id="lote-inicio" name="lote_inicio" type="datetime-local" required></div>
+      <div><label for="lote-fim">Fim das vendas</label><input id="lote-fim" name="lote_fim" type="datetime-local" required></div>
+    </div>
+    <h3 class="subsection-heading">Recebimento de inscrições pagas</h3>
+    <label for="instrucoes-pagamento">Instruções para transferência</label>
+    <textarea id="instrucoes-pagamento" name="instrucoes_pagamento" rows="4" maxlength="2000" aria-describedby="pagamento-ajuda" placeholder="Informe o meio de pagamento, os dados do recebedor e como contatar a organização."></textarea>
+    <p id="pagamento-ajuda" class="muted">Obrigatórias para eventos pagos. O participante paga pelo meio informado; a organização confere o recebimento no extrato antes de confirmar a inscrição. Para eventos gratuitos, deixe o preço em zero.</p>
+    <p><button type="submit">Criar evento</button></p>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Inscrição em {{ evento.nome }}{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">Reserve sua vaga</p>
+  <h2>Inscrever-se em {{ evento.nome }}</h2>
+  <p class="muted">Participante: {{ user.nome }} · {{ user.email }}</p>
+  <p><span class="tag">Lote {{ lote.numero_ordem }}</span> <strong>Ingresso R$ {{ "%.2f"|format(lote.preco) }}</strong></p>
+  <p class="muted">Desconto de estudante ou combo de pelo menos dois workshops: aplicamos automaticamente o maior desconto elegível. As atividades escolhidas devem ter horários compatíveis com as suas outras inscrições.</p>
+  {% if lote.preco > 0 %}
+    <div class="payment-panel">
+      <h3>Como pagar</h3>
+      <div class="payment-instructions">{{ evento.instrucoes_pagamento }}</div>
+      <p class="muted">Após reservar, efetue a transferência, informe a referência em Minhas inscrições e aguarde a conferência da organização.</p>
+    </div>
+  {% endif %}
+  <form method="post" action="/eventos/{{ evento.id }}/inscricoes">
+    <h3>Escolha os workshops</h3>
+    {% for workshop in evento.workshops %}
+      <label class="workshop">
+        <input type="checkbox" name="workshops" value="{{ workshop.id }}" {% if not workshop.possui_vaga() %}disabled{% endif %}>
+        <span><strong>{{ workshop.titulo }}</strong><br>{{ workshop.hora_inicio.strftime("%H:%M") }}–{{ workshop.hora_fim.strftime("%H:%M") }} · {{ workshop.capacidade - workshop.vagas_ocupadas }} vagas</span>
+      </label>
+    {% else %}<p>Este evento não possui workshops.</p>{% endfor %}
+    {% if lote.preco > 0 %}
+      <p class="notice"><span class="notice-icon" aria-hidden="true">i</span><span>A reserva dura 30 minutos. O recebimento deve ser confirmado pela organização dentro desse prazo; informar uma transferência não estende a reserva. Confira as instruções e contate a organização se precisar de ajuda.</span></p>
+    {% else %}
+      <p class="notice"><span class="notice-icon" aria-hidden="true">✓</span><span>Inscrição gratuita: sua vaga será confirmada e a credencial será emitida ao concluir a inscrição.</span></p>
+    {% endif %}
+    <button type="submit">{{ "Reservar minha vaga" if lote.preco > 0 else "Confirmar minha inscrição gratuita" }}</button>
+  </form>
+</section>
+{% endblock %}

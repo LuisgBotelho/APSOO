@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Eventos disponíveis | Campus Eventos{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">Conhecimento em movimento</p>
+    <h1>Encontre seu próximo evento.</h1>
+    <p>Descubra encontros, participe de workshops e reserve sua vaga em poucos passos.</p>
+    {% if not user %}<div class="actions hero-actions"><a class="button" href="/cadastro">Criar minha conta</a><a class="button button-secondary" href="/login">Já tenho cadastro</a></div>{% elif user.perfil == "organizer" %}<div class="actions hero-actions"><a class="button" href="/eventos/novo">＋ Criar evento</a></div>{% endif %}
+  </div>
+  <div class="hero-side" aria-hidden="true">
+    <img src="/static/brand-mark.svg" alt="">
+    <span>Ideias se encontram aqui</span>
+  </div>
+</section>
+
+<div class="section-heading">
+  <div><p class="eyebrow">Programação</p><h2>Eventos disponíveis</h2></div>
+  <span class="tag">{{ eventos|length }} {{ "evento" if eventos|length == 1 else "eventos" }}</span>
+</div>
+
+{% if eventos %}
+  <div class="event-grid">
+  {% for row in eventos %}
+    {% set evento = row.evento %}
+    <article class="event-card">
+      <div class="event-card-top">
+        <div class="date-tile" aria-label="{{ evento.data_evento.strftime('%d/%m/%Y') }}">
+          <strong>{{ evento.data_evento.strftime("%d") }}</strong>
+          <span>{{ ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"][evento.data_evento.month - 1] }}</span>
+        </div>
+        <div class="event-title">
+          <h3>{{ evento.nome }}</h3>
+          <p class="event-meta"><span>◷ {{ evento.hora_inicio.strftime("%H:%M") }}–{{ evento.hora_fim.strftime("%H:%M") }}</span><span>⌖ {{ evento.local }}</span></p>
+        </div>
+      </div>
+      <div class="event-card-body">
+        {% if row.lote %}
+          <p><span class="tag">Lote {{ row.lote.numero_ordem }}</span> <strong>R$ {{ "%.2f"|format(row.lote.preco) }}</strong><span class="muted"> · {{ row.lote.capacidade - row.lote.vagas_ocupadas }} vagas disponíveis</span></p>
+        {% else %}
+          <p><span class="tag tag-muted">Sem lote aberto no momento</span></p>
+        {% endif %}
+        {% if evento.workshops %}
+          <h4>Workshops</h4>
+          <div class="workshop-preview">
+          {% for workshop in evento.workshops %}
+            <span class="workshop-chip">{{ workshop.titulo }} · {{ row.vagas_workshops[workshop.id|string] }} vagas</span>
+          {% endfor %}
+          </div>
+        {% endif %}
+        <div class="actions">
+          {% if user and user.perfil == "participant" and row.lote %}
+            <a class="button" href="/eventos/{{ evento.id }}/inscrever">Ver inscrição</a>
+          {% elif not user and row.lote %}
+            <a class="button" href="/login">Entrar para se inscrever</a>
+          {% elif user and user.perfil == "organizer" %}
+            <a class="button button-secondary" href="/eventos/{{ evento.id }}/gerenciar">Gerenciar evento</a>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+  {% endfor %}
+  </div>
+{% else %}
+  <section class="card empty-state">
+    <span class="empty-state-mark" aria-hidden="true">✦</span>
+    <h3>A programação está começando</h3>
+    <p>Quando um organizador cadastrar um evento, ele aparecerá aqui.</p>
+  </section>
+{% endif %}
+{% endblock %}
